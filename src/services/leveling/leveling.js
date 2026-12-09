@@ -6,6 +6,7 @@ import { getGuildConfig, setGuildConfig } from '../config/guildConfig.js';
 import { TitanBotError, ErrorTypes } from '../../utils/errorHandler.js';
 import { addXp } from './xpSystem.js';
 import { getUserLevelKey } from '../../utils/database/keys.js';
+import { syncTierRolesForUser } from './levelTierService.js';
 
 const BASE_XP = 100;
 const XP_MULTIPLIER = 1.5;
@@ -338,6 +339,7 @@ export async function addLevels(client, guildId, userId, levels) {
     userData.totalXp = newTotalXp;
 
     await saveUserLevelData(client, guildId, userId, userData);
+    await syncTierRolesForUser(client, guildId, userId, userData.level, levelingConfig, { reason: 'Manual level change' });
     
     logger.info(`Added ${levels} levels to user ${userId} in guild ${guildId}`);
     return userData;
@@ -382,6 +384,7 @@ export async function removeLevels(client, guildId, userId, levels) {
     userData.totalXp = newTotalXp;
 
     await saveUserLevelData(client, guildId, userId, userData);
+    await syncTierRolesForUser(client, guildId, userId, userData.level, levelingConfig, { reason: 'Manual level change' });
     
     logger.info(`Removed ${levels} levels from user ${userId} in guild ${guildId}`);
     return userData;
@@ -425,6 +428,7 @@ export async function setUserLevel(client, guildId, userId, level) {
     userData.totalXp = newTotalXp;
 
     await saveUserLevelData(client, guildId, userId, userData);
+    await syncTierRolesForUser(client, guildId, userId, userData.level, levelingConfig, { reason: 'Manual level change' });
     
     logger.info(`Set level for user ${userId} to ${level} in guild ${guildId}`);
     return userData;

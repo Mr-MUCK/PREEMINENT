@@ -1,5 +1,6 @@
 import { logger } from '../../utils/logger.js';
 import { getLevelingConfig, getUserLevelData, saveLevelingConfig } from './leveling.js';
+import { syncTierRoles } from './levelTierService.js';
 
 import { getUserLevelPrefix } from '../../utils/database/keys.js';
 
@@ -23,14 +24,6 @@ async function listLevelUserIds(client, guildId) {
     }
 
     return [...userIds];
-}
-
-async function tryAwardRole(member, roleId, level) {
-    const role = member.guild.roles.cache.get(roleId) || (await member.guild.roles.fetch(roleId).catch(() => null));
-    if (!role || member.roles.cache.has(roleId)) return false;
-
-    await member.roles.add(role, `Level ${level} reward (startup sync)`);
-    return true;
 }
 
 export async function reconcileLevelRoles(client, guildId = null) {
@@ -84,21 +77,10 @@ export async function reconcileLevelRoles(client, guildId = null) {
                 const member = await guild.members.fetch(userId).catch(() => null);
                 if (!member) continue;
 
-                for (const [levelStr, roleId] of Object.entries(rewards)) {
-                    const requiredLevel = Number(levelStr);
-                    if (!Number.isFinite(requiredLevel) || levelData.level < requiredLevel) continue;
-
-                    try {
-                        const awarded = await tryAwardRole(member, roleId, requiredLevel);
-                        if (awarded) summary.rolesReAwarded += 1;
-                    } catch (awardError) {
-                        summary.errors += 1;
-                        logger.warn(
-                            `Could not re-award level ${requiredLevel} role to ${userId} in guild ${guild.id}:`,
-                            awardError.message,
-                        );
-                    }
-                }
+                // Use the shared tier logic so a restart can never re-stack lower tier roles.
+                const outcome = await syncTierRoles(guild, member, levelData.level, cfg, { reason: 'Level role startup sync' });
+                summary.rolesReAwarded += outcome.added;
+                summary.errors += outcome.skipped;
             }
         } catch (error) {
             summary.errors += 1;

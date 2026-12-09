@@ -4,6 +4,7 @@ import config from "../config/application.js";
 import { reconcileReactionRoleMessages } from "../services/reactionRoleService.js";
 import { reconcileTicketPanels, reconcileVerificationPanels, reconcileReactionRolePanelHealth } from "../services/panelHealthService.js";
 import { reconcileLevelRoles } from "../services/leveling/levelRoleSyncService.js";
+import { reconcileTemporaryChannels } from "../services/voiceRoomService.js";
 import { initRiffyAfterReady } from "../services/music/riffySetup.js";
 
 export default {
@@ -40,6 +41,11 @@ export default {
       const reactionRolePanelSummary = await reconcileReactionRolePanelHealth(client);
       startupLog(
         `Reaction role panel health: scanned ${reactionRolePanelSummary.scannedPanels} panels, healthy ${reactionRolePanelSummary.healthyPanels}, deleted ${reactionRolePanelSummary.deletedPanels}, missing channel ${reactionRolePanelSummary.missingChannels}, recovered ${reactionRolePanelSummary.recoveredIds}, errors ${reactionRolePanelSummary.errors}`
+      );
+
+      const voiceRoomSummary = await reconcileTemporaryChannels(client);
+      startupLog(
+        `Voice room reconcile: scanned ${voiceRoomSummary.scannedRooms} rooms in ${voiceRoomSummary.scannedGuilds} guilds, removed ${voiceRoomSummary.removedMissing} missing, deleted ${voiceRoomSummary.deletedEmpty} empty, restored ${voiceRoomSummary.panelsRestored} panels, errors ${voiceRoomSummary.errors}`
       );
 
       const levelRoleSummary = await reconcileLevelRoles(client);
